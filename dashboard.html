@@ -661,7 +661,7 @@
   // ── SESSIONS ──
   async function loadSessions() {
     const { from, to } = getDateRange();
-    let q = sb.from('sessions').select('*').order('entered_at', { ascending: false }).limit(300);
+    let q = sb.from('sessions').select('*').order('entered_at', { ascending: false });
     if (from) q = q.gte('entered_at', from);
     if (to)   q = q.lte('entered_at', to);
     const { data } = await q;
