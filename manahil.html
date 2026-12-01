@@ -522,7 +522,8 @@ function renderFiles() {
           ${dateStr ? `<span class="meta-pill">${dateStr}</span>` : ''}
         </div>
         ${f.notes ? `<div style="font-size:.8rem;color:var(--muted);margin-bottom:10px;line-height:1.5">${f.notes}</div>` : ''}
-        <a href="${f.file_url}" target="_blank" rel="noopener" class="btn-open">
+        <a href="${f.file_url}" target="_blank" rel="noopener" class="btn-open"
+           onclick="logView('${f.id}', ${JSON.stringify(f.title)})">
           📥 فتح / تحميل
         </a>
       </div>`;
@@ -552,6 +553,12 @@ document.getElementById('gradeTabs').addEventListener('click', e => {
   const tab = e.target.closest('.grade-tab');
   if (tab) setGrade(tab.dataset.grade);
 });
+
+async function logView(fileId, fileTitle) {
+  try {
+    await sb.from('manahil_reads').insert({ file_id: fileId, file_title: fileTitle });
+  } catch (e) { /* silent — don't block the user opening the file */ }
+}
 
 buildSubjectGrid();
 loadFiles();

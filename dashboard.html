@@ -406,6 +406,7 @@
           <th>المعلمة</th>
           <th>تاريخ الرفع</th>
           <th>الحجم</th>
+          <th>المشاهدات</th>
           <th>إجراءات</th>
         </tr></thead>
         <tbody id="manahilBody">
@@ -728,26 +729,40 @@
 
   // ── MANAHIL ──
   let _manahilData = [];
+  let _manahilViews = {}; // file_id → count
   async function loadManahil() {
     const tbody = document.getElementById('manahilBody');
-    const { data, error } = await sb.from('manahil_files').select('*').order('uploaded_at', { ascending: false });
-    if (error || !data) {
-      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">تعذّر التحميل</div></td></tr>';
+    const [filesRes, viewsRes] = await Promise.all([
+      sb.from('manahil_files').select('*').order('uploaded_at', { ascending: false }),
+      sb.from('manahil_reads').select('file_id')
+    ]);
+    if (filesRes.error || !filesRes.data) {
+      tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state">تعذّر التحميل</div></td></tr>';
       return;
     }
-    _manahilData = data;
-    document.getElementById('statManahil').textContent = data.length;
-    document.getElementById('manahilCount').textContent = data.length + ' ملف';
-    renderManahilTable(data);
+    _manahilData = filesRes.data;
+    // Build view count map
+    _manahilViews = {};
+    (viewsRes.data || []).forEach(r => {
+      _manahilViews[r.file_id] = (_manahilViews[r.file_id] || 0) + 1;
+    });
+    document.getElementById('statManahil').textContent = filesRes.data.length;
+    document.getElementById('manahilCount').textContent = filesRes.data.length + ' ملف';
+    renderManahilTable(filesRes.data);
   }
 
   function renderManahilTable(data) {
     const tbody = document.getElementById('manahilBody');
     if (!data.length) {
-      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🌿</div>لا توجد ملفات بعد</div></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🌿</div>لا توجد ملفات بعد</div></td></tr>';
       return;
     }
-    tbody.innerHTML = data.map(f => `
+    tbody.innerHTML = data.map(f => {
+      const views = _manahilViews[f.id] || 0;
+      const viewBadge = views > 0
+        ? `<span style="background:#e8f5e9;color:#2e7d32;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:700;">👁 ${views}</span>`
+        : `<span style="color:var(--muted);font-size:12px;">—</span>`;
+      return `
       <tr id="mrow-${f.id}">
         <td><a href="${f.file_url}" target="_blank" style="color:var(--accent);font-weight:700;text-decoration:none;">📄 ${f.title}</a></td>
         <td><span style="font-size:12px;background:var(--accent-light);color:var(--accent);padding:2px 8px;border-radius:8px;">${GRADE_LABELS[f.grade]||f.grade}</span></td>
@@ -755,13 +770,15 @@
         <td style="color:var(--muted);font-size:13px;">${f.author||'—'}</td>
         <td style="color:var(--muted);font-size:13px;white-space:nowrap;">${fmt(f.uploaded_at)}</td>
         <td style="color:var(--muted);font-size:13px;">${fmtSize(f.file_size)}</td>
+        <td style="text-align:center;">${viewBadge}</td>
         <td>
           <div style="display:flex;gap:6px;">
             <button class="btn-edit" onclick="openEdit('${f.id}','${escQ(f.title)}','${f.grade}','${f.subject}','${escQ(f.author||'')}')">✏️ تعديل</button>
             <button class="btn-del"  onclick="deleteFile('${f.id}','${f.file_name}')">🗑️ حذف</button>
           </div>
         </td>
-      </tr>`).join('');
+      </tr>`;
+    }).join('');
   }
 
   function filterManahilTable() {
