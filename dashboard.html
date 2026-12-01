@@ -296,6 +296,11 @@
       <div class="stat-value blue" id="statStudents">—</div>
     </div>
     <div class="stat-card">
+      <div class="stat-icon">🔢</div>
+      <div class="stat-label">مجموع الدخولات</div>
+      <div class="stat-value blue" id="statSessions">—</div>
+    </div>
+    <div class="stat-card">
       <div class="stat-icon">📖</div>
       <div class="stat-label">مرات القراءة</div>
       <div class="stat-value green" id="statReads">—</div>
@@ -668,12 +673,14 @@
     const tbody = document.getElementById('sessionsBody');
     if (!data || !data.length) {
       document.getElementById('statStudents').textContent = '0';
+      document.getElementById('statSessions').textContent = '0';
       document.getElementById('sessionCount').textContent = '0 دخول';
       tbody.innerHTML = '<tr><td colspan="2"><div class="empty-state"><div class="empty-icon">👩‍🎓</div>لا توجد دخولات في هذه الفترة</div></td></tr>';
       return;
     }
     const unique = [...new Set(data.map(s => s.student_name))];
     document.getElementById('statStudents').textContent = unique.length;
+    document.getElementById('statSessions').textContent = data.length;
     document.getElementById('sessionCount').textContent = data.length + ' دخول';
     tbody.innerHTML = data.map(s => `
       <tr>
